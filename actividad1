@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Cloud Master Pro - Grado 10°</title>
+    <style>
+        :root {
+            --drive-blue: #1a73e8; --drive-green: #1e8e3e;
+            --drive-yellow: #f9ab00; --drive-red: #d93025;
+            --bg: #f8f9fa;
+        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); margin: 0; display: flex; flex-direction: column; align-items: center; }
+        
+        .header { background: white; width: 100%; padding: 20px; text-align: center; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        .container { max-width: 900px; width: 95%; margin: 20px; background: white; padding: 30px; border-radius: 15px; }
+
+        /* Piezas de Rompecabezas con muescas */
+        .puzzle-piece {
+            width: 280px; padding: 15px; background: var(--drive-blue); color: white;
+            border-radius: 8px; margin: 10px auto; cursor: grab; position: relative;
+            text-align: center; font-weight: bold; box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .puzzle-piece::after {
+            content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%);
+            width: 30px; height: 15px; background: inherit; border-radius: 0 0 15px 15px;
+        }
+
+        .drop-area { display: flex; flex-direction: column; align-items: center; gap: 10px; min-height: 300px; padding: 20px; background: #f1f3f4; border-radius: 10px; }
+        .slot { width: 300px; height: 65px; border: 2px dashed #bdc3c7; border-radius: 10px; display: flex; align-items: center; justify-content: center; background: white; }
+
+        .nav-bar { display: flex; justify-content: space-between; width: 100%; margin-top: 30px; }
+        .btn { padding: 12px 25px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-blue { background: var(--drive-blue); color: white; }
+        .btn-red { background: var(--drive-red); color: white; }
+        .btn-gray { background: #9aa0a6; color: white; }
+        .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        #level-title { color: var(--drive-blue); margin-top: 0; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>☁️ Laboratorio de Colaboración en la Nube</h1>
+    <div id="progreso">Nivel 1 de 3</div>
+</div>
+
+<div class="container" id="game-screen">
+    <h2 id="level-title">Nivel 1: Estructura de Carpetas</h2>
+    <p id="level-task">Ordena los pasos para organizar tus evidencias en Google Drive:</p>
+
+    <div style="display: flex; gap: 40px; justify-content: center;">
+        <div id="bank" style="width: 45%;" ondrop="drop(event)" ondragover="allowDrop(event)">
+            </div>
+
+        <div id="target-zone" style="width: 45%;" class="drop-area">
+            <div id="s1" class="slot" ondrop="drop(event)" ondragover="allowDrop(event)">Paso 1</div>
+            <div id="s2" class="slot" ondrop="drop(event)" ondragover="allowDrop(event)">Paso 2</div>
+            <div id="s3" class="slot" ondrop="drop(event)" ondragover="allowDrop(event)">Paso 3</div>
+            <div id="s4" class="slot" ondrop="drop(event)" ondragover="allowDrop(event)">Paso 4</div>
+        </div>
+    </div>
+
+    <div class="nav-bar">
+        <button class="btn btn-gray" id="btn-prev" onclick="changeLevel(-1)">Anterior</button>
+        <button class="btn btn-red" onclick="exitGame()">Salir</button>
+        <button class="btn btn-blue" id="btn-next" onclick="checkAndNext()">Siguiente Nivel</button>
+    </div>
+</div>
+
+<div class="container hidden" id="finish-screen">
+    <h2 style="text-align: center;">¡Felicidades, Experto en la Nube! 🎓</h2>
+    <p style="text-align: center;">Has dominado el algoritmo de trabajo colaborativo para Grado 10°.</p>
+    <button class="btn btn-blue" style="width: 100%;" onclick="location.reload()">Reiniciar Juego</button>
+</div>
+
+<script>
+    const levels = [
+        {
+            title: "Nivel 1: Organización de Carpetas",
+            task: "Algoritmo para crear tu portafolio digital:",
+            pieces: [
+                {id: "p2", text: "Crear carpeta 'Tecnología'"},
+                {id: "p1", text: "Acceder a Google Drive"},
+                {id: "p4", text: "Subir archivos de clase"},
+                {id: "p3", text: "Crear subcarpeta 'Periodo 1'"}
+            ],
+            correct: ["p1", "p2", "p3", "p4"]
+        },
+        {
+            title: "Nivel 2: Trabajo Colaborativo",
+            task: "Algoritmo para crear un Documento compartido:",
+            pieces: [
+                {id: "p2", text: "Elegir 'Documento de Google'"},
+                {id: "p1", text: "Clic en '+ Nuevo'"},
+                {id: "p4", text: "Cambiar a permiso 'Editor'"},
+                {id: "p3", text: "Añadir correos del equipo"}
+            ],
+            correct: ["p1", "p2", "p3", "p4"]
+        },
+        {
+            title: "Nivel 3: Integración MoodleCloud",
+            task: "Algoritmo para entregar tarea desde la nube:",
+            pieces: [
+                {id: "p2", text: "Copiar enlace compartido"},
+                {id: "p1", text: "Obtener enlace en Drive"},
+                {id: "p4", text: "Clic en 'Enviar Tarea'"},
+                {id: "p3", text: "Pegar enlace en Moodle"}
+            ],
+            correct: ["p1", "p2", "p3", "p4"]
+        }
+    ];
+
+    let currentLvl = 0;
+
+    function loadLevel(idx) {
+        const lvl = levels[idx];
+        document.getElementById('level-title').innerText = lvl.title;
+        document.getElementById('level-task').innerText = lvl.task;
+        document.getElementById('progreso').innerText = `Nivel ${idx + 1} de 3`;
+        
+        const bank = document.getElementById('bank');
+        bank.innerHTML = '<h3>Piezas:</h3>';
+        
+        // Mezclar piezas
+        const shuffled = [...lvl.pieces].sort(() => Math.random() - 0.5);
+        shuffled.forEach(p => {
+            const div = document.createElement('div');
+            div.id = p.id;
+            div.className = 'puzzle-piece';
+            div.draggable = true;
+            div.innerText = p.text;
+            div.ondragstart = drag;
+            bank.appendChild(div);
+        });
+
+        // Limpiar slots
+        document.querySelectorAll('.slot').forEach(s => s.innerHTML = 'Paso ' + s.id.charAt(1));
+        
+        document.getElementById('btn-prev').disabled = idx === 0;
+        document.getElementById('btn-next').innerText = idx === levels.length - 1 ? "Finalizar" : "Siguiente Nivel";
+    }
+
+    function allowDrop(ev) { ev.preventDefault(); }
+    function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+    function drop(ev) {
+        ev.preventDefault();
+        const data = ev.dataTransfer.getData("text");
+        if (ev.target.classList.contains("slot") && ev.target.children.length === 0) {
+            ev.target.appendChild(document.getElementById(data));
+        } else if (ev.target.id === "bank") {
+            ev.target.appendChild(document.getElementById(data));
+        }
+    }
+
+    function checkAndNext() {
+        const correct = levels[currentLvl].correct;
+        let isCorrect = true;
+        correct.forEach((id, i) => {
+            const slot = document.getElementById('s' + (i+1));
+            if (slot.children[0]?.id !== id) isCorrect = false;
+        });
+
+        if (isCorrect) {
+            if (currentLvl < levels.length - 1) {
+                currentLvl++;
+                loadLevel(currentLvl);
+            } else {
+                document.getElementById('game-screen').classList.add('hidden');
+                document.getElementById('finish-screen').classList.remove('hidden');
+            }
+        } else {
+            alert("⚠️ El algoritmo es incorrecto. Los pasos en la nube deben seguir una secuencia lógica.");
+        }
+    }
+
+    function changeLevel(delta) {
+        currentLvl += delta;
+        loadLevel(currentLvl);
+    }
+
+    function exitGame() {
+        if(confirm("¿Seguro que quieres salir? Se perderá tu progreso.")) {
+            window.close(); // Nota: Solo funciona si la ventana fue abierta por JS, o redirige:
+            location.href = "about:blank";
+        }
+    }
+
+    loadLevel(0);
+</script>
+</body>
+</html>
